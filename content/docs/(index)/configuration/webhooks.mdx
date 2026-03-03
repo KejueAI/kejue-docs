@@ -1,0 +1,271 @@
+---
+title: Webhooks
+description: Receive real-time notifications about calls and campaigns.
+icon: Webhook
+---
+
+## Overview
+
+Kejue sends webhook events to notify you about call and campaign lifecycle changes. There are two ways to receive webhooks:
+
+1. **Inline (per-call)** — Set `config.server_url` on a call request to receive events for that specific call
+2. **Subscriptions** — Create workspace-level webhook subscriptions via the dashboard to receive events for all calls/campaigns
+
+## Event Types
+
+### Call Events
+
+| Event | When it fires | Key data |
+|-------|--------------|----------|
+| `call.started` | Call connects (outbound or inbound) | `job_id`, `contact_id`, `persona_id`, `direction`, contact details |
+| `call.ended` | Call ends, **before** post-call analysis | `job_id`, `status`, `duration_seconds`, `cost_cents`, retry info. Transcript/summary NOT yet available. |
+| `call.analyzed` | Post-call pipeline completes | Full call details: transcript, summary, recording URL, score, sentiment, tags, extracted data, actions taken |
+
+<Callout type="info">
+`call.ended` fires immediately when the call hangs up — use it for fast reactions. `call.analyzed` fires after AI analysis completes (typically 10-30 seconds later) — use it when you need the transcript, score, or extracted data.
+</Callout>
+
+### Campaign Events
+
+| Event | When it fires | Key data |
+|-------|--------------|----------|
+| `campaign.started` | Campaign begins placing calls | `campaign_id`, stats snapshot |
+| `campaign.ended` | Campaign completes | Full stats, costs, performance metrics (connect rate, completion rate, avg duration) |
+| `campaign.paused` | Campaign is paused | `campaign_id`, current stats |
+| `campaign.resumed` | Paused campaign resumes | `campaign_id`, current stats |
+| `campaign.failed` | Campaign stops due to infrastructure failures | `failure_reason`, `consecutive_failures`, stats |
+
+## Event Envelope
+
+All events share a common envelope:
+
+```json
+{
+  "event": "call.analyzed",
+  "event_id": "evt_abc123",
+  "workspace_id": "ws_xyz789",
+  "timestamp": "2026-03-03T12:00:00.000000Z",
+  "data": { ... },
+  "metadata": {}
+}
+```
+
+## Payload Examples
+
+### call.started
+
+```json
+{
+  "event": "call.started",
+  "event_id": "evt_abc123",
+  "workspace_id": "ws_xyz789",
+  "timestamp": "2026-03-03T12:00:00.000000Z",
+  "data": {
+    "job_id": "job_123",
+    "contact_id": "contact_456",
+    "persona_id": "persona_789",
+    "campaign_id": null,
+    "direction": "outbound",
+    "channel": "voice",
+    "attempt_number": 1,
+    "started_at": "2026-03-03T12:00:00Z",
+    "contact": {
+      "id": "contact_456",
+      "name": "Jane Doe",
+      "phone": "+14155551234",
+      "email": "jane@example.com"
+    }
+  }
+}
+```
+
+### call.ended
+
+```json
+{
+  "event": "call.ended",
+  "event_id": "evt_def456",
+  "workspace_id": "ws_xyz789",
+  "timestamp": "2026-03-03T12:05:00.000000Z",
+  "data": {
+    "job_id": "job_123",
+    "contact_id": "contact_456",
+    "persona_id": "persona_789",
+    "campaign_id": null,
+    "direction": "outbound",
+    "status": "completed",
+    "duration_seconds": 120,
+    "cost_cents": 420,
+    "started_at": "2026-03-03T12:00:00Z",
+    "answered_at": "2026-03-03T12:00:05Z",
+    "ended_at": "2026-03-03T12:02:05Z",
+    "transcript": null,
+    "recording_url": null,
+    "contact": {
+      "id": "contact_456",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "phone": "+14155551234"
+    },
+    "retry": {
+      "will_retry": false,
+      "next_retry_at": null,
+      "attempt_number": 1,
+      "max_attempts": 3
+    }
+  }
+}
+```
+
+### call.analyzed
+
+The richest event — contains full call results after AI analysis:
+
+```json
+{
+  "event": "call.analyzed",
+  "event_id": "evt_ghi789",
+  "workspace_id": "ws_xyz789",
+  "timestamp": "2026-03-03T12:05:30.000000Z",
+  "data": {
+    "call": {
+      "id": "job_123",
+      "contact_id": "contact_456",
+      "persona_id": "persona_789",
+      "campaign_id": null,
+      "status": "completed",
+      "duration_seconds": 120,
+      "summary": "Discussed enterprise pricing. Jane is interested in the annual plan.",
+      "transcript": "Agent: Hi Jane, ...\nJane: Hi, I was looking at...",
+      "recording_url": "https://storage.kejue.co/recordings/...",
+      "sentiment": "positive",
+      "tags": ["interested", "enterprise"],
+      "extracted_data": {
+        "budget": "$50k",
+        "timeline": "Q2 2026"
+      },
+      "total_cost_cents": 420,
+      "source": "api",
+      "external_reference": "crm_12345"
+    },
+    "contact": {
+      "id": "contact_456",
+      "phone": "+14155551234",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "company": "Acme Inc",
+      "status": {
+        "status": "interested",
+        "score": 85,
+        "score_reason": "Strong purchase intent, asking about pricing",
+        "contact_count": 2,
+        "do_not_contact": false
+      }
+    },
+    "conversation": {
+      "id": "conv_abc",
+      "key_topics": ["pricing", "enterprise plan", "timeline"],
+      "score": 85
+    }
+  }
+}
+```
+
+### campaign.ended
+
+```json
+{
+  "event": "campaign.ended",
+  "event_id": "evt_camp123",
+  "workspace_id": "ws_xyz789",
+  "timestamp": "2026-03-03T14:00:00.000000Z",
+  "data": {
+    "campaign_id": "camp_123",
+    "campaign_name": "Summer Outreach 2026",
+    "persona_id": "persona_789",
+    "started_at": "2026-03-03T09:00:00Z",
+    "completed_at": "2026-03-03T14:00:00Z",
+    "duration_seconds": 18000,
+    "end_reason": "completed",
+    "stats": {
+      "total_contacts": 500,
+      "completed": 400,
+      "no_answer": 50,
+      "voicemail": 30,
+      "failed": 10,
+      "cancelled": 10
+    },
+    "costs": {
+      "total_cents": 84000,
+      "total_billable_minutes": 800,
+      "cost_per_contact_cents": 210.0
+    },
+    "performance": {
+      "connect_rate_percent": 80.0,
+      "completion_rate_percent": 92.0,
+      "average_call_duration_seconds": 120
+    }
+  }
+}
+```
+
+## Inline Webhooks (Per-Call)
+
+Set `server_url` in the call's `config` to receive events for that specific call:
+
+```json title="Create call with inline webhook"
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789",
+  "config": {
+    "server_url": "https://your-server.com/webhooks/kejue",
+    "server_secret": "your_signing_secret"
+  }
+}
+```
+
+## Signature Verification
+
+When a `server_secret` or signing secret is configured, Kejue signs every webhook payload.
+
+### Headers
+
+| Header | Description |
+|--------|-------------|
+| `X-Kejue-Event` | Event type (e.g. `call.ended`) |
+| `X-Kejue-Signature` | Signature (e.g. `sha256=abc123...`) |
+| `X-Kejue-Timestamp` | Unix timestamp in milliseconds |
+
+### Verifying the signature
+
+The signature is computed as:
+
+```
+HMAC-SHA256(key=secret, message="{timestamp}.{json_body}")
+```
+
+Example verification in Python:
+
+```python
+import hmac
+import hashlib
+
+def verify_webhook(body: bytes, signature: str, timestamp: str, secret: str) -> bool:
+    expected = hmac.new(
+        secret.encode(),
+        f"{timestamp}.{body.decode()}".encode(),
+        hashlib.sha256
+    ).hexdigest()
+    received = signature.replace("sha256=", "")
+    return hmac.compare_digest(expected, received)
+```
+
+## Webhook Subscriptions
+
+Workspace-level webhook subscriptions can be managed from the Kejue dashboard under **Settings → Webhooks**. Subscriptions support:
+
+- **Event filtering** — Subscribe to specific events or `*` for all
+- **Signing methods** — HMAC-SHA256, HMAC-SHA1, Bearer token, Basic Auth, or none
+- **Scope** — Global (all events) or per-persona
+- **Retry** — Configurable timeout, max retries, and exponential backoff
+- **Delivery logs** — View delivery history and debug failures

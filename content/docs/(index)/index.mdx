@@ -1,0 +1,53 @@
+---
+title: Introduction
+description: Get started with the Kejue API — voice AI calling platform.
+icon: Book
+---
+
+## What is Kejue?
+
+Kejue is a voice AI calling platform that lets you make intelligent outbound phone calls at scale. Create AI-powered personas that can speak multiple languages, remember past conversations, and handle complex calling campaigns — all through a simple API.
+
+## Quick Start
+
+<Steps>
+
+### Get your API key
+
+Log in to your [Kejue dashboard](https://app.kejue.co) and navigate to **Settings → API Keys**. Create a new key — it will look like `kej_live_...`.
+
+### Make your first call
+
+```bash title="Create a call"
+curl -X POST https://api.kejue.co/api/v1/calls \
+  -H "X-API-Key: kej_live_your_key_here" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contact": {
+      "phone": "+14155551234",
+      "first_name": "Jane"
+    },
+    "persona_id": "your_persona_id"
+  }'
+```
+
+### Check the result
+
+```bash title="Get call details"
+curl https://api.kejue.co/api/v1/calls/CALL_ID \
+  -H "X-API-Key: kej_live_your_key_here"
+```
+
+</Steps>
+
+## Next Steps
+
+<Cards>
+
+<Card title="Core Concepts" href="/docs/core-concepts/contacts" description="Learn about contacts, personas, calls, campaigns, and memory." />
+
+<Card title="Configuration" href="/docs/configuration/call-settings" description="Configure call windows, retries, scheduling, and webhooks." />
+
+<Card title="API Reference" href="/docs/api-reference" description="Full endpoint documentation with request/response schemas." />
+
+</Cards>

@@ -1,0 +1,132 @@
+---
+title: Calls
+description: Create and manage individual AI-powered phone calls.
+icon: Phone
+---
+
+## Overview
+
+A **call** represents a single outbound phone call made by an AI persona to a contact. You can create calls individually via the API, or in bulk through [campaigns](/docs/core-concepts/campaigns).
+
+## Creating a Call
+
+To create a call, you need at minimum:
+- A **contact** (either an existing `contact_id` or an inline `contact` object with a phone number)
+- A **persona** (`persona_id`) or **agent** (`agent_id`) to make the call
+
+```json title="Create a call"
+{
+  "contact": {
+    "phone": "+14155551234",
+    "first_name": "Jane"
+  },
+  "persona_id": "persona_xyz789",
+  "context": {
+    "product_interest": "Enterprise",
+    "deal_size": "$50k"
+  }
+}
+```
+
+## Context Variables
+
+Pass dynamic data via the `context` field. These variables are rendered into the persona's prompt using `{{variable_name}}` syntax:
+
+```
+Prompt: "You are calling {{first_name}} about their interest in {{product_interest}}."
+```
+
+Context variables let you personalize each call without creating separate personas.
+
+## Call Lifecycle
+
+Every call progresses through these statuses:
+
+```
+pending → queued → dialing → in_progress → [final status]
+```
+
+### Final Statuses
+
+| Status | Description |
+|--------|-------------|
+| `completed` | Call connected and finished normally |
+| `no_answer` | Contact didn't pick up |
+| `busy` | Line was busy |
+| `voicemail` | Reached voicemail |
+| `failed` | Technical failure |
+| `cancelled` | Cancelled before connecting |
+| `blocked` | Blocked by call rules (DNC, call window, etc.) |
+| `retry` | Will be retried automatically |
+
+## Scheduling
+
+Schedule a call for later using `schedule_at` (ISO 8601 datetime):
+
+```json
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789",
+  "schedule_at": "2026-03-15T14:00:00Z"
+}
+```
+
+## Priority
+
+Set `priority` (0-100) to control queue ordering. Higher priority calls are placed sooner. Default is `50`.
+
+```json
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789",
+  "priority": 90
+}
+```
+
+## Per-Call Configuration
+
+Override persona and workspace defaults for a specific call using the `config` object:
+
+| Field | Description |
+|-------|-------------|
+| `prompt` | System prompt override |
+| `first_message` | Agent's opening message |
+| `voice_id` | Voice override |
+| `model` | LLM model override |
+| `temperature` | LLM temperature (0.0-2.0) |
+| `max_duration` | Max call duration in seconds (30-7200) |
+| `recording_enabled` | Whether to record |
+| `language_locale` | Force a specific locale (e.g. `en-US`) |
+| `call_start_hour` / `call_end_hour` | Call window override |
+| `allowed_days` | Allowed days override (0=Mon, 6=Sun) |
+| `auto_retry` | Enable/disable auto-retry |
+| `retry_schedule` | Minutes between retries (e.g. `[60, 240]`) |
+| `phone_assignment_mode` | `local`, `foreign`, or `any` |
+| `scoring_criteria` | Custom scoring instructions |
+| `tools` | Post-call tools |
+| `tags` | Tag definitions for categorization |
+| `structured_data_schema` | Data extraction schema |
+| `server_url` | URL to receive call events |
+| `server_secret` | HMAC-SHA256 signing secret |
+
+## External Reference
+
+Use `external_reference` to attach your own tracking ID to a call:
+
+```json
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789",
+  "external_reference": "crm_opportunity_12345"
+}
+```
+
+## Post-Call Processing
+
+After a call ends, Kejue automatically runs a post-call pipeline:
+
+1. **Transcript analysis** — LLM analyzes the conversation
+2. **Memory update** — Contact memory documents are rewritten with new information
+3. **Actions** — Configured post-call actions are executed (callbacks, DNC, custom tools)
+4. **Scoring** — Contact is scored based on scoring criteria
+5. **Webhooks** — Events are dispatched (`call.ended`, then `call.analyzed`)

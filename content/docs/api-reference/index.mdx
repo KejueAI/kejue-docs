@@ -1,0 +1,81 @@
+---
+title: API Reference
+description: Complete reference for the Kejue Public API.
+icon: Book
+---
+
+## Base URL
+
+```
+https://api.kejue.co/api/v1
+```
+
+## Authentication
+
+All API requests require an API key passed in the `X-API-Key` header:
+
+```
+X-API-Key: kej_live_...
+```
+
+API keys are scoped to a workspace. Create and manage keys from the Kejue dashboard under **Settings → API Keys**.
+
+<Callout type="warning">
+Keep your API key secure. Never expose it in client-side code or public repositories.
+</Callout>
+
+## OpenAPI Spec
+
+The full OpenAPI specification is available at:
+
+```
+GET https://api.kejue.co/api/v1/openapi.json
+```
+
+This endpoint is unauthenticated — you can fetch the spec without an API key.
+
+## Response Format
+
+All responses are returned in JSON format.
+
+### Error Responses
+
+Errors follow a consistent format:
+
+```json
+{
+  "error": "Human-readable error message",
+  "code": "ERROR_CODE",
+  "details": {}
+}
+```
+
+## Rate Limits
+
+API requests are rate-limited per workspace. If you exceed the limit you'll receive a `429 Too Many Requests` response.
+
+## Endpoints
+
+### Calls
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/calls` | [Create a call](/docs/api-reference/calls/create-call) |
+| `GET` | `/calls` | [List calls](/docs/api-reference/calls/list-calls) |
+| `GET` | `/calls/{job_id}` | [Get call details](/docs/api-reference/calls/get-call) |
+
+### Campaigns
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/campaigns` | [Create a campaign](/docs/api-reference/campaigns/create-campaign) |
+| `GET` | `/campaigns` | [List campaigns](/docs/api-reference/campaigns/list-campaigns-public) |
+| `GET` | `/campaigns/{id}` | [Get campaign](/docs/api-reference/campaigns/get-campaign-public) |
+| `DELETE` | `/campaigns/{id}` | [Delete campaign](/docs/api-reference/campaigns/delete-campaign-public) |
+| `GET` | `/campaigns/{id}/contacts` | [List campaign contacts](/docs/api-reference/campaigns/list-campaign-contacts-public) |
+| `GET` | `/campaigns/{id}/calls` | [List campaign calls](/docs/api-reference/campaigns/list-campaign-calls-public) |
+| `GET` | `/campaigns/{id}/analytics` | [Get campaign analytics](/docs/api-reference/campaigns/get-campaign-analytics-public) |
+| `GET` | `/campaigns/{id}/progress` | [Get campaign progress](/docs/api-reference/campaigns/get-campaign-progress-public) |
+| `POST` | `/campaigns/{id}/start` | [Start campaign](/docs/api-reference/campaigns/start-campaign-public) |
+| `POST` | `/campaigns/{id}/pause` | [Pause campaign](/docs/api-reference/campaigns/pause-campaign-public) |
+| `POST` | `/campaigns/{id}/cancel` | [Cancel campaign](/docs/api-reference/campaigns/cancel-campaign-public) |

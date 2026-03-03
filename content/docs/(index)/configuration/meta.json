@@ -1,0 +1,4 @@
+{
+  "title": "Configuration",
+  "pages": ["call-settings", "scheduling", "webhooks"]
+}

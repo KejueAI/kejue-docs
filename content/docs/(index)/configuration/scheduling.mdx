@@ -1,0 +1,68 @@
+---
+title: Scheduling
+description: Schedule calls and campaigns for specific times.
+icon: Clock
+---
+
+## Overview
+
+Kejue supports two types of scheduling: individual call scheduling and campaign-level scheduling. Both respect call window settings and contact timezones.
+
+## Individual Call Scheduling
+
+Use `schedule_at` on the Create Call request to schedule a call for a specific time. This is an **ISO 8601 datetime with timezone**:
+
+```json
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789",
+  "schedule_at": "2026-03-15T14:00:00Z"
+}
+```
+
+The call will be placed at exactly that time (subject to call window restrictions).
+
+## Campaign Scheduling
+
+Use `scheduled_start_at` on a campaign to start it at a specific time. This is a **naive datetime** (no timezone info) — it's interpreted in each contact's local timezone:
+
+```json
+{
+  "name": "Morning Outreach",
+  "persona_id": "persona_xyz789",
+  "contact_ids": ["contact_abc123", "contact_def456"],
+  "scheduled_start_at": "2026-03-15T09:00"
+}
+```
+
+### How timezone interpretation works
+
+With `scheduled_start_at: "2026-03-15T09:00"`:
+
+| Contact Timezone | Call Time (UTC) |
+|-----------------|-----------------|
+| America/New_York (UTC-4) | 13:00 UTC |
+| Europe/London (UTC+0) | 09:00 UTC |
+| Asia/Dubai (UTC+4) | 05:00 UTC |
+
+Each contact gets called at 9:00 AM in their local time.
+
+You can also schedule via the start endpoint:
+
+```bash
+POST /api/v1/campaigns/{campaign_id}/start
+Content-Type: application/json
+
+{
+  "scheduled_start_at": "2026-03-15T09:00"
+}
+```
+
+## Call Windows
+
+Call windows (configured via [Call Settings](/docs/configuration/call-settings)) enforce when calls can be placed:
+
+- `call_start_hour` / `call_end_hour` — Time range in the contact's local timezone
+- `allowed_days` — Which days of the week calls are allowed
+
+If a scheduled call falls outside the call window, it will be held until the next allowed time.

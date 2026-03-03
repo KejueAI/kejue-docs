@@ -1,0 +1,102 @@
+---
+title: Call Settings
+description: Configure call windows, retries, phone assignment, and more.
+icon: Settings
+---
+
+## Overview
+
+**Call Settings** is a unified configuration object used at every level of the Kejue hierarchy. Any field set to `null` inherits from the parent level.
+
+## Inheritance Hierarchy
+
+Settings are resolved from lowest to highest priority:
+
+```
+System Defaults → Workspace → Campaign → Per-Call Override
+```
+
+For example, if a campaign sets `call_start_hour: 9` but the workspace has `call_start_hour: 8`, the campaign's value wins. If the campaign leaves it `null`, the workspace value is used.
+
+## Fields
+
+### Call Window
+
+Control when calls can be placed (in the contact's local timezone):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `call_start_hour` | int (0-23) | Earliest hour to call |
+| `call_start_minute` | int (0-59) | Earliest minute |
+| `call_end_hour` | int (0-23) | Latest hour to call |
+| `call_end_minute` | int (0-59) | Latest minute |
+| `allowed_days` | int[] | Days calls are allowed (0=Monday, 6=Sunday) |
+
+```json title="Business hours only"
+{
+  "call_start_hour": 9,
+  "call_end_hour": 17,
+  "allowed_days": [0, 1, 2, 3, 4]
+}
+```
+
+### Retry
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `auto_retry` | boolean | Whether to automatically retry unanswered calls |
+| `retry_schedule` | int[] | Minutes between retries |
+
+```json title="Retry after 1 hour, then 4 hours"
+{
+  "auto_retry": true,
+  "retry_schedule": [60, 240]
+}
+```
+
+The number of entries in `retry_schedule` determines the maximum number of retries. In the example above, a call will be retried at most twice.
+
+### Phone Assignment
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `phone_assignment_mode` | string | How to select the caller ID |
+
+Modes:
+- `local` — Use a phone number from the same country as the contact
+- `foreign` — Use a phone number from a different country
+- `any` — Use any available phone number
+
+### Scoring & Analysis
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `scoring_criteria` | string | Natural language instructions for how the AI should score contacts (0-100) |
+| `tags` | object[] | Tag definitions (`[{name, description}]`) for categorizing call outcomes |
+| `structured_data_schema` | object[] | Schema for extracting structured data from conversations |
+| `tools` | ToolRef[] | Post-call tools to execute after analysis |
+
+### Webhooks (Per-Call)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `server_url` | string | URL to POST call events to |
+| `server_secret` | string | HMAC-SHA256 signing secret |
+
+See [Webhooks](/docs/configuration/webhooks) for event types and payload details.
+
+## Example
+
+```json title="Full call settings example"
+{
+  "call_start_hour": 9,
+  "call_start_minute": 0,
+  "call_end_hour": 18,
+  "call_end_minute": 0,
+  "allowed_days": [0, 1, 2, 3, 4],
+  "auto_retry": true,
+  "retry_schedule": [60, 240, 1440],
+  "phone_assignment_mode": "local",
+  "scoring_criteria": "Score based on purchase intent. 80+ means ready to buy."
+}
+```

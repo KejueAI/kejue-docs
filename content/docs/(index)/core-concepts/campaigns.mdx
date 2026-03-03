@@ -1,0 +1,140 @@
+---
+title: Campaigns
+description: Batch-call contacts at scale with shared settings.
+icon: Megaphone
+---
+
+## Overview
+
+A **campaign** lets you call a list of contacts (up to 10,000) with shared settings. Campaigns handle scheduling, retries, and progress tracking automatically.
+
+## Creating a Campaign
+
+At minimum, a campaign needs a `name`. You can create a fully configured campaign in a single request:
+
+```json title="All-in-one campaign creation"
+{
+  "name": "Summer Outreach 2026",
+  "persona_id": "persona_xyz789",
+  "contact_ids": ["contact_abc123", "contact_def456"],
+  "call_settings": {
+    "call_start_hour": 9,
+    "call_end_hour": 17,
+    "allowed_days": [0, 1, 2, 3, 4],
+    "auto_retry": true,
+    "retry_schedule": [60, 240]
+  },
+  "auto_start": true
+}
+```
+
+## Campaign Lifecycle
+
+```
+draft → active / scheduled → paused → completed / cancelled / failed
+```
+
+| Status | Description |
+|--------|-------------|
+| `draft` | Created but not started. Add contacts, configure settings. |
+| `scheduled` | Will start at `scheduled_start_at` |
+| `active` | Actively placing calls |
+| `paused` | Temporarily stopped. Can be resumed. |
+| `completed` | All contacts have been called |
+| `cancelled` | Manually cancelled. Pending calls are dropped. |
+| `failed` | Stopped due to infrastructure failures |
+
+## Operations
+
+### Start a campaign
+
+Transitions draft/paused/scheduled → active:
+
+```bash
+POST /api/v1/campaigns/{campaign_id}/start
+```
+
+Optionally pass `scheduled_start_at` to schedule instead of starting immediately.
+
+### Pause a campaign
+
+Stops new calls from being placed. In-progress calls finish normally:
+
+```bash
+POST /api/v1/campaigns/{campaign_id}/pause
+```
+
+### Cancel a campaign
+
+Cancels all pending/queued calls:
+
+```bash
+POST /api/v1/campaigns/{campaign_id}/cancel
+```
+
+### Delete a campaign
+
+Only allowed for campaigns in draft, cancelled, completed, or failed status:
+
+```bash
+DELETE /api/v1/campaigns/{campaign_id}
+```
+
+## Scheduled Start
+
+Use `scheduled_start_at` to start a campaign at a specific time. This is a **naive datetime** (no timezone) — it's interpreted per each contact's timezone:
+
+```json
+{
+  "name": "Morning Campaign",
+  "scheduled_start_at": "2026-03-15T09:00",
+  "persona_id": "persona_xyz789",
+  "contact_ids": ["contact_abc123"]
+}
+```
+
+This means a contact in New York gets called at 9:00 AM ET, while a contact in London gets called at 9:00 AM GMT.
+
+## Call Settings Inheritance
+
+Campaign call settings override workspace defaults. The hierarchy (lowest to highest priority):
+
+```
+System Defaults → Workspace Settings → Campaign Settings → Per-Call Overrides
+```
+
+Any field set to `null` in the campaign settings inherits from the workspace.
+
+## Monitoring
+
+### Progress
+
+Track how many contacts have been reached:
+
+```bash
+GET /api/v1/campaigns/{campaign_id}/progress
+```
+
+### Analytics
+
+Get detailed campaign analytics including connect rates, costs, and performance:
+
+```bash
+GET /api/v1/campaigns/{campaign_id}/analytics
+```
+
+### Contacts
+
+List contacts in a campaign with status filtering:
+
+```bash
+GET /api/v1/campaigns/{campaign_id}/contacts?status=completed
+```
+
+### Calls
+
+List individual calls within a campaign:
+
+```bash
+GET /api/v1/campaigns/{campaign_id}/calls?status=no_answer
+```

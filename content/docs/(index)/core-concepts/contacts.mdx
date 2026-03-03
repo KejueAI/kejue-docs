@@ -1,0 +1,79 @@
+---
+title: Contacts
+description: Contacts represent the people your AI agents call.
+icon: Users
+---
+
+## Overview
+
+A **contact** is a person that your AI agents interact with. Every call is made to a contact — either an existing one referenced by ID, or a new one created inline with the call request.
+
+## Contact Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `phone` | string | Yes | Phone number in E.164 format (e.g. `+14155551234`) |
+| `email` | string | No | Email address |
+| `first_name` | string | No | First name |
+| `last_name` | string | No | Last name |
+| `company` | string | No | Company name |
+| `job_title` | string | No | Job title |
+| `country` | string | No | ISO country code (e.g. `US`, `GB`, `AE`) |
+| `timezone` | string | No | IANA timezone (e.g. `America/New_York`) |
+| `language` | string | No | Language code (e.g. `en`, `ar`, `hi`) |
+| `tags` | string[] | No | Tags for categorization |
+| `metadata` | object | No | Custom key-value pairs |
+
+## Auto-Deduction
+
+When you provide just a phone number, Kejue automatically deduces:
+
+- **Country** — from the phone number's country code (e.g. `+1` → `US`, `+971` → `AE`)
+- **Timezone** — from the country (e.g. `AE` → `Asia/Dubai`)
+- **Language** — from the country (e.g. `AE` → `ar`)
+
+You can always override these by providing explicit values.
+
+## Creating Contacts
+
+Contacts can be created in two ways:
+
+### Inline with a call
+
+Pass a `contact` object when creating a call. If a contact with the same phone number already exists in the workspace, the existing contact is used.
+
+```json title="Inline contact creation"
+{
+  "contact": {
+    "phone": "+14155551234",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "company": "Acme Inc",
+    "metadata": {
+      "deal_size": "$50k",
+      "source": "inbound_lead"
+    }
+  },
+  "persona_id": "persona_xyz789"
+}
+```
+
+### By reference
+
+If the contact already exists, pass their ID:
+
+```json title="Reference existing contact"
+{
+  "contact_id": "contact_abc123",
+  "persona_id": "persona_xyz789"
+}
+```
+
+## Contact Status
+
+After calls, Kejue tracks contact-level status including:
+
+- **Score** (0-100) — AI-evaluated engagement/interest score
+- **Status** — Current contact disposition (determined by AI analysis)
+- **Contact count** — Number of interactions
+- **Do Not Contact** — Whether the contact has requested no further calls

@@ -1,0 +1,234 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/solar.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumadocs-twoslash/twoslash.css";
+@import "fumadocs-openapi/css/preset.css";
+@import "tw-animate-css";
+
+@source ".";
+@source "../components";
+@source "../content";
+@source "../app";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  @keyframes stroke {
+    from {
+      stroke-dasharray: 1000;
+    }
+
+    to {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 2000;
+    }
+  }
+
+  --animate-stroke: stroke 5s linear infinite;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-gradient-radial: radial-gradient(circle, var(--tw-gradient-stops));
+  --color-repeat-gradient-to-r: repeating-linear-gradient(
+    to right,
+    var(--tw-gradient-stops)
+  );
+  --color-repeat-gradient-to-br: repeating-linear-gradient(
+    to bottom right,
+    var(--tw-gradient-stops)
+  );
+}
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  :root {
+    --radius: 0.5rem;
+
+    /* Light Theme - Minimal with orange accent */
+    --background: #ffffff;
+    --foreground: #0a0a0a;
+
+    --card: #ffffff;
+    --card-foreground: #0a0a0a;
+    --popover: #ffffff;
+    --popover-foreground: #0a0a0a;
+
+    /* Single vibrant orange as primary */
+    --primary: #ff6b33;
+    --primary-foreground: #ffffff;
+
+    /* Subtle gray secondary */
+    --secondary: #f8f9fa;
+    --secondary-foreground: #495057;
+
+    /* Clean muted tones */
+    --muted: #f8f9fa;
+    --muted-foreground: #6c757d;
+
+    /* Orange accent for consistency */
+    --accent: #fff3e0;
+    --accent-foreground: #ff6b33;
+
+    --destructive: #dc3545;
+
+    /* Minimal borders */
+    --border: #dee2e6;
+    --input: #ffffff;
+    --ring: #ff6b33;
+
+    --index-color: #ff6b33;
+    --api-reference-color: #ff6b33;
+    --changelog-color: #0a0a0a;
+
+    /* Fumadocs variables */
+    --color-fd-background: #ffffff;
+    --color-fd-foreground: #0a0a0a;
+    --color-fd-card: #ffffff;
+    --color-fd-card-foreground: #0a0a0a;
+    --color-fd-popover: #ffffff;
+    --color-fd-popover-foreground: #0a0a0a;
+    --color-fd-primary: #ff6b33;
+    --color-fd-primary-foreground: #ffffff;
+    --color-fd-secondary: #f8f9fa;
+    --color-fd-secondary-foreground: #495057;
+    --color-fd-muted: #f8f9fa;
+    --color-fd-muted-foreground: #6c757d;
+    --color-fd-accent: #fff3e0;
+    --color-fd-accent-foreground: #ff6b33;
+    --color-fd-destructive: #dc3545;
+    --color-fd-destructive-foreground: #ffffff;
+    --color-fd-border: #dee2e6;
+    --color-fd-ring: #ff6b33;
+  }
+
+  .dark {
+    /* Dark Theme - Deep black with orange glow */
+    --background: #000000;
+    --foreground: #ffffff;
+
+    --card: #111111;
+    --card-foreground: #ffffff;
+    --popover: #111111;
+    --popover-foreground: #ffffff;
+
+    /* Glowing orange primary */
+    --primary: #ff8c42;
+    --primary-foreground: #000000;
+
+    /* Dark secondary */
+    --secondary: #1a1a1a;
+    --secondary-foreground: #e9ecef;
+
+    --muted: #1a1a1a;
+    --muted-foreground: #adb5bd;
+
+    /* Subtle orange accent */
+    --accent: #2d1810;
+    --accent-foreground: #ff8c42;
+
+    --destructive: #ff4757;
+
+    --border: #333333;
+    --input: #111111;
+    --ring: #ff8c42;
+
+    --index-color: #ff8c42;
+    --api-reference-color: #ff8c42;
+    --changelog-color: #ffffff;
+
+    /* Fumadocs variables */
+    --color-fd-background: #000000;
+    --color-fd-foreground: #ffffff;
+    --color-fd-card: #111111;
+    --color-fd-card-foreground: #ffffff;
+    --color-fd-popover: #111111;
+    --color-fd-popover-foreground: #ffffff;
+    --color-fd-primary: #ff8c42;
+    --color-fd-primary-foreground: #000000;
+    --color-fd-secondary: #1a1a1a;
+    --color-fd-secondary-foreground: #e9ecef;
+    --color-fd-muted: #1a1a1a;
+    --color-fd-muted-foreground: #adb5bd;
+    --color-fd-accent: #2d1810;
+    --color-fd-accent-foreground: #ff8c42;
+    --color-fd-destructive: #ff4757;
+    --color-fd-destructive-foreground: #000000;
+    --color-fd-border: #333333;
+    --color-fd-ring: #ff8c42;
+  }
+}
+
+@layer base {
+  body {
+    overscroll-behavior-y: none;
+    background-color: var(--color-background);
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-foreground);
+  }
+
+  .dark ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-foreground);
+  }
+
+  .\(index\) {
+    --primary: var(--index-color) !important;
+    --color-fd-primary: var(--index-color) !important;
+  }
+
+  .api-reference {
+    --primary: var(--api-reference-color) !important;
+    --color-fd-primary: var(--api-reference-color) !important;
+  }
+
+  .changelog {
+    --primary: var(--changelog-color) !important;
+    --color-fd-primary: var(--changelog-color) !important;
+  }
+}
+
+.dark [data-hide-on-theme="dark"],
+.light [data-hide-on-theme="light"] {
+  display: none;
+}
+
+#nd-sidebar {
+  @apply border-e;
+  background-color: var(--color-background);
+}
+
+/* header &[data-search-full] {
+  @apply rounded-xl;
+} */

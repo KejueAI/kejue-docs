@@ -1,0 +1,85 @@
+---
+title: Memory
+description: How Kejue remembers contacts across calls and channels.
+icon: Brain
+---
+
+## Overview
+
+Kejue maintains persistent memory for every contact, so your AI agents remember past conversations and build on previous interactions. Memory is automatic — no configuration needed beyond enabling it on your persona.
+
+## Two-Layer Memory System
+
+### 1. Memory Documents
+
+After every call, Kejue's AI analyzes the conversation and maintains a structured markdown document for each contact. There are two scopes:
+
+#### Global Memory
+
+Shared across all personas. Contains facts about the contact that any agent should know:
+
+- **Profile** — Name, role, company, preferences
+- **Communication Preferences** — Best times to call, preferred language, communication style
+- **Key Information** — Important facts, requirements, pain points
+- **Conversation History** — Summary of past interactions
+
+The global memory document is approximately 6,000 characters and is rewritten after every conversation — new information is merged, outdated information is removed.
+
+#### Persona-Scoped Memory
+
+Specific to one persona-contact relationship. Tracks:
+
+- Rapport level with this specific agent
+- Interaction tone and style
+- Persona-specific promises or commitments
+- How the contact responds to this agent
+
+This is approximately 2,000 characters per persona.
+
+### 2. Conversation History
+
+In addition to memory documents, Kejue loads the last 10 conversations as direct context:
+
+- **Voice calls** — Prior spoken turns are passed as initial messages, so the agent "remembers" what was said
+- **Cross-channel** — WhatsApp, SMS, and chat history is summarized and injected into the system prompt
+
+## How Memory Works at Call Time
+
+When a call starts, Kejue assembles the full context:
+
+```
+{persona.personality}
+{persona.base_instructions}
+{voice_config.prompt}
+
+## What You Know About This Contact
+{global_memory_document}
+{persona_scoped_memory}
+
+## Recent Conversations
+{cross_channel_summaries}
+```
+
+If your persona's prompt includes `{{memory}}`, the memory content is placed at that exact position. Otherwise, it's automatically appended at the end.
+
+## Post-Call Update Cycle
+
+After every call:
+
+1. AI analyzes the transcript alongside the existing memory document
+2. The entire document is **rewritten** (not patched) — this ensures deduplication and consistency
+3. The new version is stored with an incremented version number
+4. A snapshot of the before/after diff is saved for audit
+5. The cache is invalidated and pre-warmed for the next call
+
+This means memory is always up-to-date and ready in under 10ms for the next interaction.
+
+## Enabling Memory
+
+Memory is controlled at the persona level with the `memory_enabled` flag. When enabled:
+
+- Memory documents are automatically created and updated after calls
+- Conversation history is loaded into agent context
+- Cross-channel history is included (voice, chat, WhatsApp)
+
+When disabled, calls still work — the agent just won't have memory of previous interactions.

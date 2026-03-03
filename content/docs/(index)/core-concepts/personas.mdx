@@ -1,0 +1,102 @@
+---
+title: Personas
+description: Personas are your AI agent identities — unified across languages and channels.
+icon: Bot
+---
+
+## Overview
+
+A **persona** is a named AI agent identity. It defines who the agent is, how it behaves, and what it sounds like. A single persona can operate across multiple languages through **voice configurations**, while sharing a unified personality and instructions.
+
+## Unified Context
+
+Every persona has two shared fields that apply to all its voice configurations:
+
+- **Personality** — Free-text description of the agent's character, tone, and style
+- **Base Instructions** — Universal instructions that apply regardless of language
+
+At call time, the final system prompt is assembled by merging these layers:
+
+```
+{persona.personality}
+
+{persona.base_instructions}
+
+{voice_config.prompt}
+```
+
+This means you write your agent's identity and core rules once on the persona, then only put language-specific wording in each voice configuration's prompt.
+
+## Voice Configurations
+
+A persona has **one voice configuration per language/locale**. Each voice config defines the language-specific behavior:
+
+| Field | Description |
+|-------|-------------|
+| `language_locale` | Locale code (e.g. `en-US`, `ar-AE`, `hi-IN`) |
+| `name` | Agent display name for this language |
+| `prompt` | Language-specific system prompt |
+| `voice_id` | Text-to-speech voice |
+| `model` | LLM model override |
+| `first_message` | Opening utterance |
+| `first_speaker` | `agent` or `user` — who speaks first |
+| `max_duration` | Maximum call duration in seconds |
+| `recording_enabled` | Whether to record calls |
+| `inactivity_messages` | Messages sent after periods of silence |
+| `is_default` | Fallback if no language match |
+
+The first voice configuration you create is automatically set as the default.
+
+## Language Routing
+
+When an outbound call is placed, Kejue automatically selects the best voice configuration based on the contact's language and country:
+
+1. **Exact locale match** — e.g. contact speaks `ar-EG`, persona has an `ar-EG` voice config → exact match
+2. **Language prefix match** — e.g. contact speaks `ar-EG`, no exact match, but persona has `ar-AE` → matches on `ar` prefix
+3. **Default fallback** — the voice config marked as `is_default`
+4. **First active** — if nothing else matches, uses the first active voice config
+
+### How the locale is derived
+
+The contact's effective locale is built from their `language` and `country` fields:
+
+| Contact Language | Contact Country | Effective Locale |
+|-----------------|-----------------|------------------|
+| `en` | `GB` | `en-GB` |
+| `ar` | `SA` | `ar-SA` |
+| `en` | (none) | `en-US` (default) |
+| `ar` | (none) | `ar-XA` (default) |
+
+## Direction
+
+Each persona has a **direction** setting:
+
+- `outbound` — Can only make outbound calls
+- `inbound` — Can only receive inbound calls
+- `both` — Handles both directions
+
+Direction is set at the persona level and applies to all voice configurations.
+
+## Publishing (Draft → Production)
+
+Personas have a draft/production workflow:
+
+1. **Draft mode** — Edit your persona freely. Changes don't affect live calls.
+2. **Promote to Production** — Creates an immutable snapshot of the entire persona (all voice configs, tools, settings). Clones provider-side agents for isolation.
+3. **Live calls use the published version** — Your draft edits won't affect production until the next publish.
+
+This means you can safely iterate on your persona without worrying about breaking live calls.
+
+## Knowledge Base (Corpus)
+
+A persona can optionally have a **knowledge base** attached for RAG (retrieval-augmented generation). This lets the agent answer questions from your documents during calls.
+
+- Set at the persona level (applies to all voice configs)
+- Can be overridden per voice config
+- Scoped to `voice`, `chat`, or `all` channels
+
+## Chat Configuration
+
+In addition to voice configs, a persona can have a **chat configuration** for text-based channels (WhatsApp, SMS, web chat). This has its own prompt, model, and settings — but still inherits the persona's personality and base instructions.
+
+The chat config can optionally forward conversations to voice — triggering an outbound call when the chat agent determines a voice conversation would be more effective.
